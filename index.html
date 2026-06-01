@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Restaurante</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0b;
+    --surface: #1a1814;
+    --surface2: #232019;
+    --border: #2e2b24;
+    --gold: #c9a84c;
+    --gold2: #e8c97a;
+    --red: #c0392b;
+    --green: #27ae60;
+    --blue: #2980b9;
+    --text: #f0ead8;
+    --muted: #8a8070;
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0;
+    padding: 0 2rem;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; color: var(--gold);
+    padding: 1rem 1.5rem 1rem 0;
+    border-right: 1px solid var(--border);
+    margin-right: 1rem;
+    white-space: nowrap;
+  }
+  .tabs { display: flex; gap: 0; }
+  .tab {
+    padding: .85rem 1.4rem;
+    cursor: pointer; border: none;
+    background: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: .9rem; font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .status-bar { margin-left: auto; display: flex; gap: .5rem; }
+  .srv-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .srv-dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .srv-label { font-size: .75rem; color: var(--muted); }
+
+  /* LAYOUT */
+  .page { display: none; padding: 2rem; max-width: 1400px; margin: 0 auto; }
+  .page.active { display: block; }
+  h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--gold); margin-bottom: 1.5rem; }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: .75rem; }
+
+  /* GRID MESAS */
+  .mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+  .mesa-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    cursor: pointer; transition: all .2s; position: relative;
+  }
+  .mesa-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .mesa-card.ocupada { border-color: var(--gold); }
+  .mesa-card.ocupada .mesa-num { color: var(--gold2); }
+  .mesa-num { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; }
+  .mesa-estado {
+    display: inline-block; padding: .2rem .6rem; border-radius: 20px;
+    font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+    margin-top: .4rem;
+  }
+  .mesa-estado.libre  { background: rgba(39,174,96,.15); color: var(--green); }
+  .mesa-estado.ocupada { background: rgba(201,168,76,.15); color: var(--gold); }
+  .mesa-clientes { font-size: .8rem; color: var(--muted); margin-top: .4rem; }
+  .mesa-cap { font-size: .75rem; color: var(--muted); position: absolute; top: 1rem; right: 1rem; }
+
+  /* PANEL DERECHO MESA */
+  .mesa-layout { display: grid; grid-template-columns: 1fr 380px; gap: 1.5rem; }
+  @media (max-width: 900px) { .mesa-layout { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem;
+  }
+
+  /* FORMULARIOS */
+  .form-group { margin-bottom: 1rem; }
+  label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: .35rem; }
+  input, select, textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: .6rem .85rem; border-radius: 6px;
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--gold); }
+
+  /* BOTONES */
+  .btn {
+    padding: .55rem 1.1rem; border-radius: 6px; border: none;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: .88rem; font-weight: 600; transition: all .2s;
+  }
+  .btn-gold { background: var(--gold); color: #0f0e0b; }
+  .btn-gold:hover { background: var(--gold2); }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-red { background: var(--red); color: white; }
+  .btn-red:hover { background: #e74c3c; }
+  .btn-green { background: var(--green); color: white; }
+  .btn-green:hover { background: #2ecc71; }
+  .btn-sm { padding: .35rem .75rem; font-size: .8rem; }
+  .btn-block { width: 100%; margin-top: .5rem; }
+
+  /* TABLA DE PEDIDOS */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: .5rem .75rem; border-bottom: 1px solid var(--border); text-align: left; }
+  td { padding: .6rem .75rem; font-size: .88rem; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .tag-cat {
+    display: inline-block; padding: .15rem .5rem; border-radius: 4px;
+    font-size: .72rem; background: var(--surface2); color: var(--muted);
+  }
+
+  /* CUENTA / TICKET */
+  .cuenta-box {
+    background: var(--surface2); border-radius: 8px;
+    padding: 1.25rem; margin-top: 1rem;
+  }
+  .cuenta-row { display: flex; justify-content: space-between; padding: .35rem 0; font-size: .9rem; }
+  .cuenta-row.total { font-weight: 700; color: var(--gold); border-top: 1px solid var(--border); padding-top: .6rem; margin-top: .2rem; font-size: 1.05rem; }
+  .cuenta-row.igv { color: var(--muted); font-size: .83rem; }
+
+  /* TICKET IMPRESO */
+  .ticket-preview {
+    background: #fff; color: #111;
+    font-family: 'Courier New', monospace; font-size: .82rem;
+    padding: 1.25rem 1.5rem; border-radius: 6px;
+    max-width: 320px; margin: 1rem auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,.5);
+  }
+  .ticket-preview h4 { text-align: center; font-size: 1rem; margin-bottom: .25rem; }
+  .ticket-preview .sub { text-align: center; font-size: .75rem; color: #555; margin-bottom: .75rem; }
+  .ticket-hr { border: none; border-top: 1px dashed #999; margin: .5rem 0; }
+  .ticket-row { display: flex; justify-content: space-between; margin: .2rem 0; }
+  .ticket-row.bold { font-weight: bold; }
+  .ticket-row.total { border-top: 1px dashed #999; padding-top: .3rem; margin-top: .2rem; font-weight: bold; font-size: 1rem; }
+
+  /* CARTA */
+  .carta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  .plato-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.1rem; position: relative;
+  }
+  .plato-precio { font-size: 1.3rem; font-family: 'Playfair Display', serif; color: var(--gold); }
+  .plato-nombre { font-weight: 600; margin: .2rem 0 .35rem; }
+  .plato-actions { display: flex; gap: .4rem; margin-top: .75rem; }
+
+  /* HISTORIAL */
+  .historial-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.1rem; margin-bottom: .75rem;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 1rem;
+  }
+  .historial-num { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--gold); }
+  .tipo-badge {
+    padding: .2rem .6rem; border-radius: 4px; font-size: .72rem; font-weight: 700;
+  }
+  .tipo-TICKET  { background: rgba(41,128,185,.2); color: #5dade2; }
+  .tipo-BOLETA  { background: rgba(39,174,96,.2);  color: var(--green); }
+
+  /* RESUMEN */
+  .resumen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .resumen-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+  }
+  .resumen-val { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--gold); }
+  .resumen-label { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: .75rem 1.25rem; border-radius: 8px;
+    font-size: .88rem; max-width: 320px;
+    transform: translateY(100px); opacity: 0; transition: all .3s;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.ok  { border-color: var(--green); }
+  #toast.err { border-color: var(--red);   }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.7); z-index: 200;
+    justify-content: center; align-items: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 2rem; max-width: 520px; width: 95%;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--gold); margin-bottom: 1.25rem; }
+  .modal-close { float: right; background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+
+  /* UTILS */
+  .flex { display: flex; gap: .75rem; align-items: flex-start; }
+  .flex-end { justify-content: flex-end; }
+  .mt { margin-top: 1rem; }
+  .mb { margin-bottom: 1rem; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+  .empty { text-align: center; color: var(--muted); padding: 2rem; }
+  .chip-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+  .chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: .2rem .7rem; font-size: .8rem; }
+  select option { background: #1a1814; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🍽 Mi Restaurante</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('mesas')">Mesas</button>
+    <button class="tab" onclick="showPage('carta')">Carta</button>
+    <button class="tab" onclick="showPage('historial')">Historial</button>
+  </div>
+  <div class="status-bar" style="display:flex;align-items:center;gap:.5rem">
+    <span class="srv-dot" id="dot1"></span><span class="srv-label">S1</span>
+    <span class="srv-dot" id="dot2"></span><span class="srv-label">S2</span>
+    <span class="srv-dot" id="dot3"></span><span class="srv-label">S3</span>
+  </div>
+</nav>
+
+<!-- ===== PÁGINA MESAS ===== -->
+<div class="page active" id="page-mesas">
+  <h2>Estado de Mesas</h2>
+  <div class="mesas-grid" id="mesas-grid"></div>
+</div>
+
+<!-- ===== PÁGINA CARTA ===== -->
+<div class="page" id="page-carta">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+    <h2 style="margin:0">Carta del Restaurante</h2>
+    <button class="btn btn-gold" onclick="openModal('modal-add-plato')">+ Nuevo Plato</button>
+  </div>
+  <div class="carta-grid" id="carta-grid"></div>
+</div>
+
+<!-- ===== PÁGINA HISTORIAL ===== -->
+<div class="page" id="page-historial">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+  <h2 style="margin:0">Historial de Documentos</h2>
+  <button class="btn btn-red" onclick="limpiarHistorial()">🗑 Limpiar Historial</button>
+</div>
+  <div class="resumen-grid" id="resumen-grid"></div>
+  <div id="historial-list"></div>
+</div>
+
+<!-- ===== MODAL DETALLE MESA ===== -->
+<div class="modal-overlay" id="modal-mesa">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-mesa')">✕</button>
+    <div class="modal-title" id="modal-mesa-title">Mesa</div>
+    <div id="modal-mesa-content"></div>
+  </div>
+</div>
+
+<!-- ===== MODAL REGISTRAR CLIENTES ===== -->
+<div class="modal-overlay" id="modal-registrar">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-registrar')">✕</button>
+    <div class="modal-title">Registrar Clientes</div>
+    <div class="form-group">
+      <label>Número de clientes</label>
+      <input type="number" id="num-clientes" min="1" max="20" value="2" onchange="generarCamposClientes()">
+    </div>
+    <div id="campos-clientes"></div>
+    <button class="btn btn-gold btn-block mt" onclick="registrarClientes()">Registrar en Mesa</button>
+  </div>
+</div>
+
+<!-- ===== MODAL AGREGAR PEDIDO ===== -->
+<div class="modal-overlay" id="modal-pedido">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-pedido')">✕</button>
+    <div class="modal-title">Agregar Pedido</div>
+    <div class="form-group">
+      <label>Cliente</label>
+      <select id="pedido-cliente"></select>
+    </div>
+    <div class="form-group">
+      <label>Plato</label>
+      <select id="pedido-plato" onchange="actualizarPrecioPedido()"></select>
+    </div>
+    <div class="form-group">
+      <label>Precio (S/)</label>
+      <input type="number" id="pedido-precio" step="0.01" min="0">
+    </div>
+    <button class="btn btn-gold btn-block mt" onclick="agregarPedido()">Agregar a la cuenta</button>
+  </div>
+</div>
+
+<!-- ===== MODAL COBRAR / TICKET ===== -->
+<div class="modal-overlay" id="modal-cobrar">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-cobrar')">✕</button>
+    <div class="modal-title">Generar Comprobante</div>
+    <div class="form-group">
+      <label>Tipo de documento</label>
+      <select id="cobrar-tipo">
+        <option value="ticket">Ticket (sin IGV)</option>
+        <option value="boleta">Boleta (con IGV 10.5%)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Propina</label>
+      <select id="cobrar-propina-tipo" onchange="togglePropinaValor()">
+        <option value="ninguna">Sin propina</option>
+        <option value="porcentaje">Porcentaje (%)</option>
+        <option value="fijo">Monto fijo (S/)</option>
+      </select>
+    </div>
+    <div class="form-group" id="grupo-propina-valor" style="display:none">
+      <label id="propina-valor-label">Valor</label>
+      <input type="number" id="cobrar-propina-valor" step="0.01" min="0" value="0">
+    </div>
+    <p class="muted mb">Selecciona los platos a incluir en este comprobante:</p>
+    <div id="cobrar-pedidos-lista"></div>
+    <div class="cuenta-box" id="cobrar-preview" style="margin-top:1rem"></div>
+    <div style="display:flex;gap:.5rem;margin-top:1rem">
+      <button class="btn btn-gold" style="flex:1" onclick="previsualizarCuenta()">Previsualizar</button>
+      <button class="btn btn-green" style="flex:1" onclick="emitirComprobante()">Emitir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL TICKET IMPRESO ===== -->
+<div class="modal-overlay" id="modal-ticket">
+  <div class="modal" style="max-width:380px">
+    <button class="modal-close" onclick="closeModal('modal-ticket')">✕</button>
+    <div class="modal-title">Comprobante Emitido</div>
+    <div id="ticket-print-area"></div>
+    <button class="btn btn-outline btn-block mt" onclick="closeModal('modal-ticket')">Cerrar</button>
+  </div>
+</div>
+
+<!-- ===== MODAL NUEVO PLATO ===== -->
+<div class="modal-overlay" id="modal-add-plato">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-add-plato')">✕</button>
+    <div class="modal-title">Agregar Plato a Carta</div>
+    <div class="form-group">
+      <label>Nombre del plato</label>
+      <input type="text" id="np-nombre" placeholder="Ej: Seco de cabrito">
+    </div>
+    <div class="form-group">
+      <label>Categoría</label>
+      <select id="np-categoria">
+        <option>Entradas</option>
+        <option>Sopas</option>
+        <option>Platos de fondo</option>
+        <option>Postres</option>
+        <option>Bebidas</option>
+        <option>Sin categoría</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Precio (S/)</label>
+      <input type="number" id="np-precio" step="0.01" min="0" placeholder="0.00">
+    </div>
+    <button class="btn btn-gold btn-block mt" onclick="agregarPlato()">Agregar Plato</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===================================================
+// CONFIGURACIÓN DE SERVIDORES
+// ===================================================
+const S1 = 'http://localhost:3000'; // Mesas
+const S2 = 'http://localhost:3001'; // Carta
+const S3 = 'http://localhost:3002'; // Cuentas
+
+// Estado local
+let mesaActual = null;
+let cartaLocal = [];
+
+// ===================================================
+// UTILIDADES
+// ===================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'mesas')    cargarMesas();
+  if (id === 'carta')    cargarCarta();
+  if (id === 'historial') cargarHistorial();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function toast(msg, tipo = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + tipo;
+  setTimeout(() => t.className = '', 3000);
+}
+
+async function api(server, path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(server + path, opts);
+  return r.json();
+}
+
+// ===================================================
+// VERIFICAR SERVIDORES
+// ===================================================
+async function checkServers() {
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('dot' + i);
+    const url = i === 1 ? S1 : i === 2 ? S2 : S3;
+    const path = i === 1 ? '/mesas' : i === 2 ? '/carta' : '/cuenta/historial';
+    try {
+      const r = await fetch(url + path);
+      dot.classList.toggle('on', r.ok);
+    } catch { dot.classList.remove('on'); }
+  }
+}
+checkServers();
+setInterval(checkServers, 10000);
+
+// ===================================================
+// PÁGINA: MESAS
+// ===================================================
+
+
+
+async function limpiarHistorial() {
+  if (!confirm('¿Seguro que quieres limpiar todo el historial? Esta acción no se puede deshacer.')) return;
+  try {
+    const d = await api(S3, '/cuenta/historial', 'DELETE');
+    if (d.ok) {
+      toast('Historial limpiado ✓');
+      cargarHistorial();
+    } else toast(d.mensaje || 'Error al limpiar', 'err');
+  } catch { toast('No se pudo conectar al servidor de cuentas', 'err'); }
+}
+
+// Init
+cargarMesas();
+async function cargarMesas() {
+  const grid = document.getElementById('mesas-grid');
+  grid.innerHTML = '<p class="muted">Cargando...</p>';
+  try {
+    const d = await api(S1, '/mesas');
+    grid.innerHTML = '';
+    d.mesas.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'mesa-card ' + m.estado;
+      card.onclick = () => abrirDetalleMesa(m.id);
+      card.innerHTML = `
+        <span class="mesa-cap">Cap. ${m.capacidad}</span>
+        <div class="mesa-num">M${m.numero}</div>
+        <div><span class="mesa-estado ${m.estado}">${m.estado}</span></div>
+        <div class="mesa-clientes">${m.clientes.length > 0 ? m.clientes.map(c=>c.nombre).join(', ') : 'Sin clientes'}</div>
+      `;
+      grid.appendChild(card);
+    });
+  } catch {
+    grid.innerHTML = '<p class="muted">⚠ No se puede conectar al servidor de mesas (puerto 3000)</p>';
+  }
+}
+
+async function abrirDetalleMesa(id) {
+  const d = await api(S1, '/mesas/' + id);
+  mesaActual = d.mesa;
+  document.getElementById('modal-mesa-title').textContent = `Mesa ${mesaActual.numero}`;
+  renderDetalleMesa();
+  openModal('modal-mesa');
+}
+
+function renderDetalleMesa() {
+  const m = mesaActual;
+  const total = m.pedidos.reduce((s, p) => s + p.precio, 0);
+  let html = '';
+
+  if (m.estado === 'libre') {
+    html = `
+      <p class="muted mb">Esta mesa está libre. Puedes registrar clientes.</p>
+      <button class="btn btn-gold btn-block" onclick="abrirRegistro(${m.id})">👥 Registrar Clientes</button>
+    `;
+  } else {
+    // Clientes
+    html += `<div class="mb"><h3>Clientes</h3><div class="chip-list">${m.clientes.map(c=>`<span class="chip">${c.nombre}</span>`).join('')}</div></div>`;
+    
+    // Pedidos
+    html += `<h3>Pedidos</h3>`;
+    if (m.pedidos.length === 0) {
+      html += '<p class="muted mb">Sin pedidos aún.</p>';
+    } else {
+      html += '<table><thead><tr><th>Plato</th><th>Precio</th></tr></thead><tbody>';
+      m.pedidos.forEach(p => {
+        html += `<tr><td>${p.platoNombre}</td><td>S/ ${parseFloat(p.precio).toFixed(2)}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      html += `<div class="cuenta-box"><div class="cuenta-row total"><span>TOTAL MESA</span><span>S/ ${total.toFixed(2)}</span></div></div>`;
+    }
+    html += `
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn btn-outline" style="flex:1" onclick="abrirPedido(${m.id})">+ Pedido</button>
+        <button class="btn btn-gold" style="flex:1" onclick="abrirCobrar(${m.id})">💳 Cobrar</button>
+        <button class="btn btn-red btn-sm" onclick="liberarMesa(${m.id})">Liberar</button>
+      </div>
+    `;
+  }
+  document.getElementById('modal-mesa-content').innerHTML = html;
+}
+
+// --- Registrar clientes ---
+let mesaParaRegistrar = null;
+function abrirRegistro(id) {
+  mesaParaRegistrar = id;
+  closeModal('modal-mesa');
+  generarCamposClientes();
+  openModal('modal-registrar');
+}
+function generarCamposClientes() {
+  const n = parseInt(document.getElementById('num-clientes').value) || 1;
+  let html = '';
+  for (let i = 1; i <= n; i++) {
+    html += `<div class="form-group"><label>Cliente ${i}</label><input type="text" id="cliente-${i}" placeholder="Nombre del cliente ${i}"></div>`;
+  }
+  document.getElementById('campos-clientes').innerHTML = html;
+}
+async function registrarClientes() {
+  const n = parseInt(document.getElementById('num-clientes').value);
+  const clientes = [];
+  for (let i = 1; i <= n; i++) {
+    const v = document.getElementById('cliente-' + i)?.value.trim();
+    if (v) clientes.push(v);
+  }
+  if (clientes.length === 0) return toast('Ingresa al menos un nombre', 'err');
+  try {
+    const d = await api(S1, '/mesas/' + mesaParaRegistrar + '/registrar', 'POST', { clientes });
+    if (d.ok) { toast(d.mensaje, 'ok'); closeModal('modal-registrar'); cargarMesas(); }
+    else toast(d.mensaje, 'err');
+  } catch { toast('Error al conectar con el servidor', 'err'); }
+}
+
+// --- Agregar pedido ---
+let mesaParaPedido = null;
+async function abrirPedido(id) {
+  mesaParaPedido = id;
+  const carta = await api(S2, '/carta');
+  cartaLocal = carta.carta || [];
+  const m = mesaActual;
+
+  // Clientes
+  const selC = document.getElementById('pedido-cliente');
+  selC.innerHTML = m.clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+
+  // Platos disponibles
+  const selP = document.getElementById('pedido-plato');
+  selP.innerHTML = cartaLocal.filter(p=>p.disponible).map(p =>
+    `<option value="${p.id}" data-precio="${p.precio}">${p.nombre} - S/ ${p.precio.toFixed(2)}</option>`
+  ).join('');
+  actualizarPrecioPedido();
+  openModal('modal-pedido');
+}
+function actualizarPrecioPedido() {
+  const sel = document.getElementById('pedido-plato');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt) document.getElementById('pedido-precio').value = opt.dataset.precio;
+}
+async function agregarPedido() {
+  const clienteId = document.getElementById('pedido-cliente').value;
+  const sel = document.getElementById('pedido-plato');
+  const platoId = sel.value;
+  const platoNombre = sel.options[sel.selectedIndex]?.text.split(' - ')[0];
+  const precio = parseFloat(document.getElementById('pedido-precio').value);
+  if (!platoId || isNaN(precio)) return toast('Completa todos los campos', 'err');
+  try {
+    const d = await api(S1, '/mesas/' + mesaParaPedido + '/pedido', 'POST', { clienteId, platoId, platoNombre, precio });
+    if (d.ok) {
+      toast('Pedido agregado ✓');
+      closeModal('modal-pedido');
+      const dm = await api(S1, '/mesas/' + mesaParaPedido);
+      mesaActual = dm.mesa;
+      renderDetalleMesa();
+    } else toast(d.mensaje, 'err');
+  } catch { toast('Error al conectar', 'err'); }
+}
+
+// --- Cobrar ---
+let mesaParaCobrar = null;
+async function abrirCobrar(id) {
+  mesaParaCobrar = id;
+  const m = mesaActual;
+
+  // Agrupar pedidos por cliente
+  const grupos = {};
+  m.clientes.forEach(c => { grupos[c.id] = { nombre: c.nombre, pedidos: [] }; });
+  m.pedidos.forEach((p, i) => {
+    if (grupos[p.clienteId]) grupos[p.clienteId].pedidos.push({ ...p, _idx: i });
+    else {
+      if (!grupos['_sin']) grupos['_sin'] = { nombre: 'Sin asignar', pedidos: [] };
+      grupos['_sin'].pedidos.push({ ...p, _idx: i });
+    }
+  });
+
+  let html = '';
+  Object.values(grupos).forEach(g => {
+    if (g.pedidos.length === 0) return;
+    const idxs = g.pedidos.map(p => p._idx);
+    html += `<div style="background:rgba(255,255,255,0.05);border-radius:8px;padding:.7rem 1rem;margin-bottom:.6rem;border:1px solid rgba(255,255,255,0.08)">
+      <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;margin-bottom:.4rem">
+        <input type="checkbox" id="cobp-grupo-${idxs[0]}" checked
+          onchange="toggleGrupo([${idxs}], this.checked)"
+          style="accent-color:var(--gold);width:15px;height:15px">
+        <span style="font-weight:600;color:var(--gold)">👤 ${g.nombre}</span>
+        <span style="font-size:.78rem;color:var(--muted)">(${g.pedidos.length} plato${g.pedidos.length>1?'s':''})</span>
+      </label>`;
+    g.pedidos.forEach(p => {
+      html += `<label style="display:flex;align-items:center;gap:.5rem;padding:.2rem 0 .2rem 1.4rem;cursor:pointer;font-size:.88rem">
+        <input type="checkbox" id="cobp-${p._idx}" checked
+          style="accent-color:var(--gold)"
+          onchange="sincronizarGrupo([${idxs}], ${idxs[0]})">
+        <span style="flex:1">${p.platoNombre}</span>
+        <span style="color:var(--gold2);font-weight:600">S/ ${parseFloat(p.precio).toFixed(2)}</span>
+      </label>`;
+    });
+    html += `</div>`;
+  });
+
+  document.getElementById('cobrar-pedidos-lista').innerHTML = html || '<p class="muted">No hay pedidos.</p>';
+  document.getElementById('cobrar-preview').innerHTML = '';
+  document.getElementById('cobrar-propina-tipo').value = 'ninguna';
+  document.getElementById('cobrar-tipo').value = 'ticket';
+  togglePropinaValor();
+  openModal('modal-cobrar');
+}
+
+function toggleGrupo(idxs, checked) {
+  idxs.forEach(i => { const cb = document.getElementById('cobp-' + i); if (cb) cb.checked = checked; });
+}
+function sincronizarGrupo(idxs, grupoId) {
+  const todos    = idxs.every(i =>  document.getElementById('cobp-' + i)?.checked);
+  const ninguno  = idxs.every(i => !document.getElementById('cobp-' + i)?.checked);
+  const cb = document.getElementById('cobp-grupo-' + grupoId);
+  if (cb) { cb.checked = todos; cb.indeterminate = !todos && !ninguno; }
+}
+function togglePropinaValor() {
+  const tipo = document.getElementById('cobrar-propina-tipo').value;
+  const g = document.getElementById('grupo-propina-valor');
+  const lbl = document.getElementById('propina-valor-label');
+  g.style.display = tipo === 'ninguna' ? 'none' : 'block';
+  lbl.textContent = tipo === 'porcentaje' ? 'Porcentaje (%)' : 'Monto fijo (S/)';
+}
+async function previsualizarCuenta() {
+  const m = mesaActual;
+  const tipo = document.getElementById('cobrar-tipo').value;
+  const propinaTipo = document.getElementById('cobrar-propina-tipo').value;
+  const propinaVal = parseFloat(document.getElementById('cobrar-propina-valor').value) || 0;
+
+  const pedidosSel = m.pedidos.filter((_, i) => document.getElementById('cobp-' + i)?.checked);
+  if (pedidosSel.length === 0) return toast('Selecciona al menos un plato', 'err');
+
+  try {
+    const d = await api(S3, '/cuenta/calcular', 'POST', {
+      pedidos: pedidosSel,
+      modoDocumento: tipo
+    });
+    let propinaMonto = 0;
+    if (propinaTipo === 'porcentaje') propinaMonto = +(d.subtotal * (propinaVal/100)).toFixed(2);
+    else if (propinaTipo === 'fijo')  propinaMonto = +propinaVal.toFixed(2);
+
+    let html = `
+      <div class="cuenta-row"><span>Subtotal</span><span>S/ ${d.subtotal.toFixed(2)}</span></div>
+    `;
+    if (d.igvMonto) html += `<div class="cuenta-row igv"><span>IGV (${d.igvPorcentaje})</span><span>S/ ${d.igvMonto.toFixed(2)}</span></div>`;
+    if (propinaMonto > 0) html += `<div class="cuenta-row"><span>Propina</span><span>S/ ${propinaMonto.toFixed(2)}</span></div>`;
+    html += `<div class="cuenta-row total"><span>TOTAL</span><span>S/ ${(d.total + propinaMonto).toFixed(2)}</span></div>`;
+    document.getElementById('cobrar-preview').innerHTML = html;
+  } catch { toast('Error al calcular', 'err'); }
+}
+async function emitirComprobante() {
+  const m = mesaActual;
+  const tipo = document.getElementById('cobrar-tipo').value;
+  const propinaTipo = document.getElementById('cobrar-propina-tipo').value;
+  const propinaVal  = parseFloat(document.getElementById('cobrar-propina-valor').value) || 0;
+
+  const pedidosSel = m.pedidos.filter((_, i) => document.getElementById('cobp-' + i)?.checked);
+  if (pedidosSel.length === 0) return toast('Selecciona al menos un plato', 'err');
+
+  const body = {
+    mesa: `Mesa ${m.numero}`,
+    pedidos: pedidosSel,
+    propina: { tipo: propinaTipo, valor: propinaVal }
+  };
+
+  try {
+    const endpoint = tipo === 'boleta' ? '/cuenta/boleta' : '/cuenta/ticket';
+    const d = await api(S3, endpoint, 'POST', body);
+    if (d.ok) {
+      // Detectar índices de pedidos pagados y sus clientes
+      const m = mesaActual;
+      const idxPagados = pedidosSel.map(p => m.pedidos.indexOf(p));
+      const clientesPagados = [];
+      m.clientes.forEach(cliente => {
+        const susIdx = m.pedidos.map((p, i) => p.clienteId === cliente.id ? i : -1).filter(i => i >= 0);
+        if (susIdx.length > 0 && susIdx.every(i => idxPagados.includes(i))) {
+          clientesPagados.push(cliente.id);
+        }
+      });
+
+      // Retirar del server1
+      const r = await api(S1, '/mesas/' + m.id + '/retirar-clientes', 'POST', {
+        clienteIds: clientesPagados,
+        pedidoIndices: idxPagados
+      });
+
+      if (r.ok) {
+        mesaActual = r.mesa;
+        toast(clientesPagados.length > 0 ? r.mensaje + ' ✓' : 'Comprobante emitido ✓');
+      }
+
+      closeModal('modal-cobrar');
+      const doc = d.ticket || d.boleta;
+      mostrarTicketImpreso(doc);
+      cargarMesas();
+
+      // Re-renderizar modal de la mesa con datos frescos
+      if (mesaActual && mesaActual.clientes.length > 0) {
+        renderDetalleMesa();
+      } else {
+        closeModal('modal-mesa');
+      }
+    } else toast(d.mensaje || 'Error', 'err');
+  } catch { toast('Error al emitir', 'err'); }
+}
+function mostrarTicketImpreso(doc) {
+  const esBoleta = doc.tipo === 'BOLETA';
+  let items = doc.pedidos.map(p =>
+    `<div class="ticket-row"><span>${p.platoNombre}</span><span>S/ ${parseFloat(p.precio).toFixed(2)}</span></div>`
+  ).join('');
+  let html = `
+    <div class="ticket-preview">
+      <h4>🍽 La Mesa</h4>
+      <div class="sub">${esBoleta ? 'BOLETA DE VENTA' : 'TICKET DE CUENTA'}</div>
+      <div class="sub">${doc.numero}</div>
+      <hr class="ticket-hr">
+      <div class="ticket-row"><span>Mesa</span><span>${doc.mesa}</span></div>
+      <div class="ticket-row"><span>Fecha</span><span>${doc.fecha}</span></div>
+      <hr class="ticket-hr">
+      ${items}
+      <hr class="ticket-hr">
+      <div class="ticket-row"><span>Subtotal</span><span>S/ ${doc.subtotal.toFixed(2)}</span></div>
+  `;
+  if (esBoleta && doc.igvMonto) html += `<div class="ticket-row"><span>IGV (${doc.igvPorcentaje})</span><span>S/ ${doc.igvMonto.toFixed(2)}</span></div>`;
+  if (doc.propinaMonto > 0)      html += `<div class="ticket-row"><span>${doc.propinaDescripcion}</span><span>S/ ${doc.propinaMonto.toFixed(2)}</span></div>`;
+  html += `<div class="ticket-row total"><span>TOTAL</span><span>S/ ${doc.total.toFixed(2)}</span></div>`;
+  html += `<hr class="ticket-hr"><div class="sub" style="margin-top:.5rem">¡Gracias por su visita!</div></div>`;
+  document.getElementById('ticket-print-area').innerHTML = html;
+  openModal('modal-ticket');
+}
+
+// --- Liberar mesa ---
+async function liberarMesa(id) {
+  if (!confirm('¿Liberar mesa? Se borrarán todos los pedidos.')) return;
+  const d = await api(S1, '/mesas/' + id + '/liberar', 'DELETE');
+  if (d.ok) { toast(d.mensaje); closeModal('modal-mesa'); cargarMesas(); }
+  else toast(d.mensaje, 'err');
+}
+
+// ===================================================
+// PÁGINA: CARTA
+// ===================================================
+async function cargarCarta() {
+  const grid = document.getElementById('carta-grid');
+  grid.innerHTML = '<p class="muted">Cargando carta...</p>';
+  try {
+    const d = await api(S2, '/carta');
+    cartaLocal = d.carta || [];
+    grid.innerHTML = '';
+    if (cartaLocal.length === 0) { grid.innerHTML = '<p class="muted">Sin platos en la carta.</p>'; return; }
+    cartaLocal.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'plato-card';
+      card.innerHTML = `
+        <div class="tag-cat">${p.categoria}</div>
+        <div class="plato-nombre">${p.nombre}</div>
+        <div class="plato-precio">S/ ${p.precio.toFixed(2)}</div>
+        <div class="muted" style="font-size:.8rem;margin-top:.2rem">${p.disponible ? '✅ Disponible' : '❌ No disponible'}</div>
+        <div class="plato-actions">
+          <button class="btn btn-outline btn-sm" onclick="toggleDisponible(${p.id},${!p.disponible})">${p.disponible ? 'Deshabilitar' : 'Habilitar'}</button>
+          <button class="btn btn-red btn-sm" onclick="eliminarPlato(${p.id})">✕</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  } catch {
+    grid.innerHTML = '<p class="muted">⚠ No se puede conectar al servidor de carta (puerto 3001)</p>';
+  }
+}
+async function agregarPlato() {
+  const nombre    = document.getElementById('np-nombre').value.trim();
+  const categoria = document.getElementById('np-categoria').value;
+  const precio    = parseFloat(document.getElementById('np-precio').value);
+  if (!nombre || isNaN(precio) || precio <= 0) return toast('Completa nombre y precio', 'err');
+  try {
+    const d = await api(S2, '/carta', 'POST', { nombre, categoria, precio });
+    if (d.ok) { toast('Plato agregado ✓'); closeModal('modal-add-plato'); cargarCarta(); }
+    else toast(d.mensaje, 'err');
+  } catch { toast('Error al conectar con servidor de carta', 'err'); }
+}
+async function toggleDisponible(id, disponible) {
+  await api(S2, '/carta/' + id, 'PUT', { disponible });
+  cargarCarta();
+}
+async function eliminarPlato(id) {
+  if (!confirm('¿Eliminar este plato de la carta?')) return;
+  const d = await api(S2, '/carta/' + id, 'DELETE');
+  if (d.ok) { toast(d.mensaje); cargarCarta(); }
+}
+
+// ===================================================
+// PÁGINA: HISTORIAL
+// ===================================================
+async function cargarHistorial() {
+  try {
+    const d = await api(S3, '/cuenta/historial');
+    const r = d.resumen;
+    document.getElementById('resumen-grid').innerHTML = `
+      <div class="resumen-card"><div class="resumen-val">S/ ${r.totalRecaudado.toFixed(2)}</div><div class="resumen-label">Total Recaudado</div></div>
+      <div class="resumen-card"><div class="resumen-val">S/ ${r.totalPropinas.toFixed(2)}</div><div class="resumen-label">Total en Propinas</div></div>
+      <div class="resumen-card"><div class="resumen-val">S/ ${r.totalIGV.toFixed(2)}</div><div class="resumen-label">IGV Cobrado</div></div>
+      <div class="resumen-card"><div class="resumen-val">${r.totalDocumentos}</div><div class="resumen-label">Documentos Emitidos</div></div>
+    `;
+    const lista = document.getElementById('historial-list');
+    if (d.documentos.length === 0) { lista.innerHTML = '<p class="muted">Sin documentos emitidos aún.</p>'; return; }
+    lista.innerHTML = d.documentos.slice().reverse().map(doc => `
+      <div class="historial-card">
+        <div>
+          <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.3rem">
+            <span class="historial-num">${doc.numero}</span>
+            <span class="tipo-badge tipo-${doc.tipo}">${doc.tipo}</span>
+          </div>
+          <div class="muted">${doc.fecha} · ${doc.mesa}</div>
+          <div class="muted" style="margin-top:.3rem">${doc.pedidos.length} plato(s)</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:1.3rem;font-family:'Playfair Display',serif;color:var(--gold)">S/ ${doc.total.toFixed(2)}</div>
+          ${doc.propinaMonto > 0 ? `<div class="muted">Propina: S/ ${doc.propinaMonto.toFixed(2)}</div>` : ''}
+          ${doc.igvMonto     ? `<div class="muted">IGV: S/ ${doc.igvMonto.toFixed(2)}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch {
+    document.getElementById('historial-list').innerHTML = '<p class="muted">⚠ No se puede conectar al servidor de cuentas (puerto 3002)</p>';
+  }
+}
+
+async function limpiarHistorial() {
+  if (!confirm('¿Seguro que quieres limpiar todo el historial? Esta acción no se puede deshacer.')) return;
+  try {
+    const d = await api(S3, '/cuenta/historial', 'DELETE');
+    if (d.ok) {
+      toast('Historial limpiado ✓');
+      cargarHistorial();
+    } else toast(d.mensaje || 'Error al limpiar', 'err');
+  } catch { toast('No se pudo conectar al servidor de cuentas', 'err'); }
+}
+
+// Init
+cargarMesas();
+</script>
+</body>
+</html>
